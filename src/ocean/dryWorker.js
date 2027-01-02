@@ -1,0 +1,4 @@
+// Works out the dry spaces of damaged ships off the main thread (dryCalc.js; asked by src/ship/floodView.js).
+import { dryKind, dryCalc } from './dryCalc.js';
+const kinds = new Map(), last = new Map(); // last: cells of each ship as sent last; they come again only when they have changed
+onmessage = e => { const m = e.data; try { if (m.kind) { kinds.set(m.key, dryKind(m.kind)); return; } const K = kinds.get(m.key); if (!K) { postMessage({ id: m.id, again: true, need: m.key }); return; } const J = m.job, L = last.get(m.ship); if (J.I) { last.delete(m.ship); last.set(m.ship, { I: J.I, O: J.O, dent: J.dent }); if (last.size > 10) last.delete(last.keys().next().value); } else if (L) Object.assign(J, L); else { postMessage({ id: m.id, again: true }); return; } const r = dryCalc(K, J); postMessage({ id: m.id, r }, r.out.map(x => x.data.buffer)); } catch (err) { postMessage({ id: m.id, error: String(err?.stack || err) }); } };

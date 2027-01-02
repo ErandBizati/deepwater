@@ -1,0 +1,592 @@
+/* Deepwater Main Menu, Mode Selection, Multiplayer Lobby & In-Game MP HUD */
+.dw-menu-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, rgba(6, 26, 38, 0.25), rgba(3, 12, 18, 0.72));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #f3f8fa;
+  font: 500 14px/1.4 "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  user-select: none;
+}
+.dw-menu-root[hidden] { display: none !important; }
+.dw-menu-root * { box-sizing: border-box; }
+
+.dw-menu-card {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  background: rgba(10, 22, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 28px 30px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 24px 64px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+.dw-menu-card.lobby {
+  width: min(980px, calc(100vw - 32px));
+  padding: 22px 26px;
+}
+
+.dw-brand {
+  text-align: center;
+  margin-bottom: 22px;
+}
+.dw-brand h1 {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 28px rgba(79, 209, 224, 0.35);
+}
+.dw-brand p {
+  margin: 6px 0 0;
+  color: rgba(226, 238, 243, 0.72);
+  font-size: 14px;
+}
+
+.dw-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.dw-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f3f8fa;
+  cursor: pointer;
+  transition: transform 0.14s, background 0.14s, border-color 0.14s;
+}
+.dw-mode-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(79, 209, 224, 0.14);
+  border-color: rgba(79, 209, 224, 0.55);
+}
+.dw-mode-btn.mp:hover {
+  background: rgba(255, 193, 99, 0.14);
+  border-color: rgba(255, 193, 99, 0.55);
+}
+.dw-mode-btn b {
+  font-size: 20px;
+  font-weight: 700;
+}
+.dw-mode-btn span {
+  font-size: 13px;
+  color: rgba(226, 238, 243, 0.75);
+}
+.dw-mode-tag {
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(79, 209, 224, 0.2);
+  color: #8ce7f2 !important;
+}
+.dw-mode-btn.mp .dw-mode-tag {
+  background: rgba(255, 193, 99, 0.2);
+  color: #ffd78c !important;
+}
+
+.dw-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.dw-menu-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.dw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.dw-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(226, 238, 243, 0.75);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dw-input, .dw-select {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(4, 12, 18, 0.6);
+  color: #f3f8fa;
+  font: inherit;
+  outline: none;
+}
+.dw-input:focus, .dw-select:focus {
+  border-color: #4fd1e0;
+}
+
+.dw-mp-hub-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 8px;
+}
+.dw-hub-box {
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dw-hub-box h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.dw-hub-box p {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(226, 238, 243, 0.7);
+}
+.dw-err {
+  margin-top: 10px;
+  color: #ff7a6b;
+  font-size: 13px;
+  min-height: 18px;
+}
+
+.mp-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f8fa;
+  font: 600 13.5px/1 "Segoe UI Variable Text", "Segoe UI", Inter, sans-serif;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.mp-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.mp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.mp-btn.primary {
+  background: #4fd1e0;
+  color: #06222b;
+  border-color: transparent;
+}
+.mp-btn.primary:hover { background: #6fe0ed; }
+.mp-btn.gold {
+  background: #ffc163;
+  color: #241600;
+  border-color: transparent;
+}
+.mp-btn.gold:hover { background: #ffd085; }
+.mp-btn.danger {
+  background: rgba(255, 122, 107, 0.16);
+  border-color: rgba(255, 122, 107, 0.4);
+  color: #ffb4ab;
+}
+.mp-btn.danger:hover { background: rgba(255, 122, 107, 0.28); }
+.mp-btn.sm { height: 30px; padding: 0 10px; font-size: 12px; }
+
+/* Lobby layout */
+.dw-conn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(79, 209, 224, 0.09);
+  border: 1px solid rgba(79, 209, 224, 0.25);
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+.dw-room-code {
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: 24px;
+  color: #4fd1e0;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.dw-code-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(226, 238, 243, 0.72);
+}
+.dw-code-input {
+  height: 46px;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.18em;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.dw-status-line {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #8ce7f2;
+  min-height: 16px;
+}
+.dw-sig-wrap { margin-left: auto; }
+.dw-sig {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(232, 242, 246, 0.85);
+}
+.dw-sig .sig-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffc163;
+}
+.dw-sig.online .sig-dot { background: #86e3b0; box-shadow: 0 0 8px rgba(134, 227, 176, 0.7); }
+.dw-sig.local .sig-dot { background: #4fd1e0; }
+
+.dw-lobby-grid {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 16px;
+}
+.dw-panel {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dw-panel h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(226, 238, 243, 0.72);
+}
+
+.dw-plist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.dw-prow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 13px;
+}
+.dw-prow .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.dw-badges { display: flex; gap: 4px; }
+.dw-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.dw-badge.host { background: rgba(79, 209, 224, 0.22); color: #8ce7f2; }
+.dw-badge.god { background: rgba(255, 193, 99, 0.25); color: #ffd78c; }
+.dw-badge.ready { background: rgba(134, 227, 176, 0.22); color: #86e3b0; }
+.dw-god-pick {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 193, 99, 0.35);
+  background: rgba(255, 193, 99, 0.1);
+  color: #ffd78c;
+  cursor: pointer;
+}
+.dw-god-pick:hover { background: rgba(255, 193, 99, 0.22); }
+.dw-god-pick.on {
+  background: #ffc163;
+  color: #241600;
+  border-color: transparent;
+}
+
+.dw-chat-log {
+  height: 110px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dw-chat-form {
+  display: flex;
+  gap: 6px;
+}
+.dw-chat-form .dw-input { height: 32px; font-size: 12.5px; }
+
+.dw-settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+.dw-srow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dw-srow.full { grid-column: 1 / -1; }
+.dw-srow label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(226, 238, 243, 0.72);
+  display: flex;
+  justify-content: space-between;
+}
+.dw-seg-mp {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+}
+.dw-seg-mp button {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(226, 238, 243, 0.8);
+  font: 600 12px/1 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.dw-seg-mp button.on {
+  background: #f1f7f9;
+  color: #0b1c25;
+}
+.dw-seg-mp button:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.dw-budget-preview {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 193, 99, 0.12);
+  border: 1px solid rgba(255, 193, 99, 0.28);
+  color: #ffd78c;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dw-lobby-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.dw-lobby-actions { display: flex; gap: 8px; }
+
+/* In-game MP HUD & overlays */
+.mp-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9;
+}
+.mp-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  color: #f3f8fa;
+  font: 600 13px/1.3 "Segoe UI Variable Text", "Segoe UI", Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.mp-hud[hidden] { display: none !important; }
+.mp-hud .dw-g {
+  background: rgba(10, 22, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.mp-topbar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+}
+.mp-role {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(79, 209, 224, 0.24);
+  color: #8ce7f2;
+}
+.mp-role[data-role="god"] { background: rgba(255, 193, 99, 0.26); color: #ffd78c; }
+.mp-role[data-role="spectator"] { background: rgba(255, 255, 255, 0.16); color: #dbe6ea; }
+.mp-timer { font-size: 18px; font-weight: 700; min-width: 56px; text-align: center; }
+.mp-timer.low { color: #ff7a6b; }
+.mp-stat { color: rgba(232, 242, 246, 0.85); }
+.mp-budget {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffd78c;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 0.15s, color 0.15s;
+}
+.mp-budget.low { color: #ff7a6b; }
+.mp-budget.gain { color: #86e3b0; transform: scale(1.08); }
+.mp-ping {
+  font-size: 12px;
+  color: #8ce7f2;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mp-ping.hot { color: #ff7a6b; }
+
+.mp-surv {
+  position: fixed;
+  left: 16px;
+  bottom: 18px;
+  padding: 11px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mp-lives { font-size: 15px; color: #86e3b0; }
+.mp-zone { font-size: 12.5px; color: rgba(232, 242, 246, 0.82); }
+.mp-gear { font-size: 11.5px; color: rgba(226, 238, 243, 0.62); }
+
+.mp-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f3f8fa;
+  border-color: rgba(79, 209, 224, 0.4) !important;
+}
+
+.mp-modal {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 12, 18, 0.62);
+  backdrop-filter: blur(6px);
+  z-index: 45;
+}
+.mp-modal[hidden] { display: none !important; }
+.mp-modal-card {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px 26px;
+  text-align: center;
+}
+.mp-modal-card.mp-end-card { width: min(500px, calc(100vw - 32px)); }
+.mp-modal-card h2 { margin: 0 0 6px; font-size: 26px; }
+.mp-modal-card h2.god-win { color: #ffc163; }
+.mp-modal-card h2.surv-win { color: #86e3b0; }
+.mp-sub { margin: 0 0 16px; color: rgba(226, 238, 243, 0.78); font-size: 13px; font-weight: 500; }
+.mp-modal-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.mp-end-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.mp-end-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+}
+.mp-end-row small { color: rgba(226, 238, 243, 0.65); margin-left: 6px; font-weight: 500; }
+.mp-wait { color: rgba(226, 238, 243, 0.7); font-size: 13px; padding: 6px 0; }
+
+/* Cost pill inside God's bottom tool strip */
+.dw-cost {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(255, 193, 99, 0.22);
+  color: #ffd78c;
+  white-space: nowrap;
+}
+.dw-cost.free {
+  background: rgba(134, 227, 176, 0.18);
+  color: #86e3b0;
+}
+.dw-cost.cant {
+  background: rgba(255, 122, 107, 0.26);
+  color: #ff9c91;
+}
+.dw-bar > button.txt-menu {
+  font-weight: 600;
+  color: rgba(232, 242, 246, 0.9);
+}
+
+@media (max-width: 780px) {
+  .dw-mode-grid, .dw-mp-hub-grid, .dw-lobby-grid, .dw-settings-grid { grid-template-columns: 1fr; }
+}

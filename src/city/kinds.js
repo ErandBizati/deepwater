@@ -1,0 +1,5 @@
+// Shapes and surfaces of the building kit, its random stream and colour helper: shared by kit.js and dressing.js.
+export const SH = { BOX: 0, CYL: 1, GABLE: 2, BALL: 3 };
+export const K = { PLAIN: 0, GLASS: 1, PUNCH: 2, RIBBON: 3, CONDO: 4, SHOP: 5, SHED: 6, HOME: 7, ARCADE: 8, CONCRETE: 9, BRICK: 10, TILE: 11, ROOF: 12, METAL: 13, WOOD: 14, PANE: 15, SIGN: 16, LAMP: 17, FLOOR: 18, NEON: 19, CLOTH: 20, INNER: 21, LEAF: 22, DARK: 23, RAW: 24, POOL: 25, RAIL: 26, ART: 27, CRANE: 28, SIGNAL: 29, VENT: 30, SOLAR: 31, GOODS: 32, DOOR: 33, LEGS: 34, QUAY: 35, TYRE: 36, BLADE: 37, CEIL: 38, GARB: 39, AIRCON: 40, METER: 41, QUOIN: 42, BOXC: 43, CRACK: 44 };
+export const rng = s => { let a = (s | 0) * 1831565813 + 91 | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+export const lin = h => [16, 8, 0].map(s => { const c = (h >> s & 255) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });

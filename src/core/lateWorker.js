@@ -1,0 +1,3 @@
+// Fetches and decodes one picture off the main thread and hands it over in strips, bottom row first as the card wants them (see late.js).
+onmessage = async e => { const { id, url, rows } = e.data; try { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const O = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, b = await createImageBitmap(await r.blob(), { ...O, imageOrientation: 'flipY' }), L = [];
+  for (let y = 0; y < b.height; y += rows) L.push(await createImageBitmap(b, 0, y, b.width, Math.min(rows, b.height - y), O)); b.close(); postMessage({ id, L }, L); } catch (err) { postMessage({ id, error: String(err?.message || err) }); } };

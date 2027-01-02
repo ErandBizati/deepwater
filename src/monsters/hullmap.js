@@ -1,0 +1,18 @@
+// How an arm lies round a hull: a line kept at an even distance from her real shape as she is now (decks, houses, funnels, holes, broken ends), in the ship's own frame.
+import { clamp, toLocal } from '../sim/math.js';
+import { field, sample, skin } from './field.js';
+const G = [0, 0, 0], W = [0, 0, 0];
+/** Path round body b at station x from the side `sd` (+1 starboard) near height y0, up over her and round, `length` metres long, drifting along the ship. pad: distance kept from the plates.
+ *  Returns { n, len, P: [x, y, z, ny, nz, s] x n, near: arc length where it has come up on top, far: where it goes down the other side, top } or null when nothing is left there. */
+export function wrapPath(V, b, x, sd, y0, length, pad, drift) {
+  const S = field(V, b); if (!S) return null; const c = V.bp.cell, y1 = b.min[1], y2 = b.max[1], half = Math.max(Math.abs(b.min[2]), Math.abs(b.max[2])), step = Math.max(pad * .6, .35 * S.h, .25), P = []; let y = 0, z = 0, ok = false;
+  for (const f of [y0, (y1 + y2) * .3, y1 + (y2 - y1) * .15, y1 + (y2 - y1) * .5]) { y = clamp(f, y1 + .3 * c, y2 - .3 * c); z = sd * (half + pad + 2 * S.h); for (let k = 0; k < 40; k++) { const d = sample(S, x, y, z, G) - pad; if (d < .08 * S.h) { ok = true; break; } z -= sd * Math.max(d * .9, .1 * S.h); if (z * sd < -half) break; } if (ok) break; } if (!ok) return null;
+  let ty = 1, tz = 0, s = 0, nx = x, turn = 0; const y00 = y; for (let k = 0; k < 420 && s <= length; k++) { nx = clamp(x + drift * s, b.min[0] + pad * .5, b.max[0] - pad * .5);
+    let ny = 0, nz = 0; for (let it = 0; it < 3; it++) { const d = sample(S, nx, y, z, G); const l = Math.hypot(G[1], G[2]); if (l < .12) break; ny = G[1] / l; nz = G[2] / l; const q = clamp((pad - d) / Math.max(l, .5), -step, step); y += ny * q; z += nz * q; if (Math.abs(q) < .03 * pad) break; } if (!ny && !nz) { ny = P.length ? P[P.length - 1][3] : 0; nz = P.length ? P[P.length - 1][4] : sd; }
+    P.push([nx, y, z, ny, nz, s]); const a = -nz, e = ny, w = a * ty + e * tz >= 0 ? 1 : -1; ty = a * w; tz = e * w; if (P.length > 2 && Math.abs(P[P.length - 3][1] - y) + Math.abs(P[P.length - 3][2] - z) < step * .2 && ++turn > 2) break; y += ty * step; z += tz * step; s += step * Math.hypot(1, drift); }
+  if (P.length < 4) return null; // round the corners off a little, then measure again, and lie exactly on the plates
+  for (let it = 0; it < 2; it++) for (let k = 1; k + 1 < P.length; k++) for (const e of [1, 2, 3, 4]) P[k][e] = (P[k - 1][e] + 2 * P[k][e] + P[k + 1][e]) / 4;
+  let top = -1e9; for (const q of P) { const l = Math.hypot(q[3], q[4]) || 1; q[3] /= l; q[4] /= l; for (let it = 0; it < 2; it++) { const d = skin(V, b, S, q[0], q[1], q[2], pad * 1.6, G); if (d > 1e8 || d < 0) break; const l2 = Math.hypot(G[1], G[2]); if (l2 < .5) break; const m = clamp(pad - d, -S.h, pad); q[1] += G[1] * m; q[2] += G[2] * m; } if (V.restToWorld) { V.restToWorld(b, q[0], q[1], q[2], W); toLocal(b.M, W[0], W[1], W[2], W); q[0] = W[0]; q[1] = W[1]; q[2] = W[2]; } }
+  s = 0; for (let k = 0; k < P.length; k++) { if (k) s += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1], P[k][2] - P[k - 1][2]); P[k][5] = s; } let low = 0; for (let k = 1; k < P.length; k++) { if (P[k][1] > top) top = P[k][1]; if (P[k][1] < y00 && P[k][2] * sd < 0) { low = k; break; } } low ||= P.length; const lim = top - Math.max(pad, (top - y00) * .22); let near = 0, far = 0; for (let k = 0; k < low; k++) if (P[k][1] >= lim) { if (!near) near = Math.max(step, P[k][5]); far = P[k][5]; }
+  return { n: P.length, len: s, P, near: near || step, far: Math.max(far, (near || step) + step * 2), top: top - pad };
+}

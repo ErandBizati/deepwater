@@ -1,0 +1,14 @@
+PEOPLE: SOURCES AND LICENCES
+
+The people of Deepwater are invented adults. Nobody real, and no character of any game or film, is shown.
+
+Base material, all dedicated to the public domain (CC0 1.0), by the MakeHuman community:
+- MPFB 2.0.18 data (base mesh, body and face targets, expression units, skeleton weights). Only data files were read; none of its program code was run or copied.
+- makehuman_system_assets_cc0: base for eyes, teeth, tongue, brows, lashes, the overall, the sports set, the fedora and the skins (the older ones also lend their lines to the younger ones).
+- skins02_cc0: the skin "toigo_light_skin_male_bronze" by the community member Toigo.
+Licence entries read before use: every asset listed in these packs is marked CC0. https://creativecommons.org/publicdomain/zero/1.0/
+
+Changed: twelve new bodies and faces refitted to the game's own skeleton; textures repacked and recoloured; printed logos and site marks painted out; underwear painted into every skin.
+Not used: genital targets and skins of that kind, child body shapes, shoes 02, 05 and 06 (their pictures show a branded shoe).
+
+Made for this game with our own scripts (tools/blender/human_*.py, cloth simulated in Blender): shirts, polo and tee shirts, hoodie, jacket, blazer, jeans, chinos, shorts, trunks, skirt, sailing shirt, breeches, waistcoat, long coat, robe, mantle and hood with our own embroidered trim, swimwear, tank tops, vests, life jacket, sash, belts, neckerchief, face scarf, eye patch, sunglasses, trainers, boots, oxfords, brogues, sandals, tall boots, caps, helmet, tricorne, bandana, wizard's hat, staff, rucksack, all hair styles and beards (own hair cards); all fabrics, prints, seams and wear; all wound, blood and stump drawing.

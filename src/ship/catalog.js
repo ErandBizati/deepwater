@@ -1,0 +1,22 @@
+// Vessel menu entries: id, name, short description, silhouette path (viewBox 0 0 120 30).
+export const VESSELS = [
+  ['liner', 'Liner', '269 m, four funnels', 'M4 21h2l1 7h105l5-9h-9l-1-2H98v-2H22v3h-7v3zM34 15l-1-10h5l1 10M51 15 50 5h5l1 10M68 15 67 5h5l1 10M85 15 84 5h5l1 10'],
+  ['carrier', 'Carrier', '332 m, jets on deck', 'M3 15h114l-6 4h-6l-7 9H12l-3-9H4zM40 15V8h12v7M43 8V5h6v3M46 5V1M62 15l3-2h6M78 15l3-2h6M94 15l3-2h6M16 15l3-2h6'],
+  ['destroyer', 'Destroyer', '155 m, guided missiles', 'M4 20h28v-5h40l3 3 41 1-9 9H7zM36 15l1-6h7l1 6M50 15l1-6h7l1 6M62 15V8h9l3 8M66 8l1-6M88 18v-3h5l9 1M12 20l2-3h8'],
+  ['battleship', 'Battleship', '262 m, nine heavy guns', 'M3 20l114-1-10 9H12zM17 20v-4h9v4M17 17 6 16M36 20v-4h36v4M43 16V9h6v7M55 16V9h6v7M65 16V6h6v10M68 6V1M76 19v-6h9v6M85 14l10-2M90 19v-3h9v3M99 17l10-1'],
+  ['submarine', 'Submarine', '112 m, on the surface', 'M6 20c6-3 12-4 20-4h72c9 0 15 3 17 5-3 4-10 6-17 6H26c-8 0-15-2-20-5zM66 16l1-8h13l1 8M71 8V3M75 8V4M10 18v-5h5v4'],
+  ['cruise', 'Cruise ship', '292 m, balconies and pools', 'M5 20h105l7-1-6 9H10zM12 20l4-13h72l8 13M20 7l2-6h7l1 6M74 7V4h12v3M14 13h78M13 16h80M15 10h75M40 7c2-4 6-4 8 0'],
+  ['tanker', 'Oil tanker', '330 m, laden with crude', 'M4 19h104l8-2-5 11H9zM10 19V8h12v11M12 8V5h5v3M8 8h16M28 17h74M60 19v-7l9 3M104 18v-6'],
+  ['rig', 'Drilling rig', '114 m, floating, moored', 'M24 14h70v5H24zM31 19v7M87 19v7M22 26h74v3H22zM53 14 58 1h3l5 13M55 9h9M56 5h7M76 14V8h14v6M74 7h22M36 14V8l12-3M24 14 10 6'],
+  ['freighter', 'Freighter', '140 m, containers', 'M5 19h5v-9h12v9h84l8-3-6 12H9zM27 19v-6h15v6M43 19V9h15v10M59 19v-8h15v8M75 19v-5h15v5M13 10V6h5v4'],
+  ['sailship', 'Tall ship', '58 m, wooden, under sail', 'M24 18h14l2 3h40l12-3 14-5M24 18l5 10h52l9-9M44 21V2M60 21V1M76 21V3M37 5h13v6H36zM36 12h15v6H35zM53 4h13v6H52zM52 11h15v7H51zM70 6h12v5H69zM69 12h14v6H68zM85 7l12 8H85'],
+  ['trawler', 'Trawler', '34 m, nets and winches', 'M28 19h30l8-1 28-4-7 14H31zM62 18V9h13v8M64 9V6h9v3M68 6V1M34 19V8h5v11M39 9l12 9M44 19c0-4 7-4 7 0'],
+  ['speedboat', 'Speedboat', '10 m, twin outboards', 'M24 20h32l3-6h12l5 6h22c-4 5-10 8-18 8H26zM60 14V9h13M20 17h5v9M58 9h17'],
+  ['galleon', 'Galleon', '44 m, raiders, 20 broadside guns', 'M20 15h8v4h48l14-3-5 11H28zM34 19V5M54 19V2M74 19V4M28 6h12v5H28zM27 12h14v5H27zM47 4h14v6H47zM46 11h16v6H46zM68 6h13v5H68zM67 12h15v5H67zM90 16l12-6'],
+  ['sloop', 'Sloop', '20 m, raiders, fast', 'M34 19h42l10-3-6 10H40zM62 19V2M61 4 38 9v8h23zM63 4l21 12H63M84 16l12-4'],
+  ['skiff', 'Skiff', '9 m, five raiders', 'M34 19h38l16-4-9 11H38zM30 15h5v10M72 18v-5l7-1M46 19v-2h4v2M56 19v-2h4v2'],
+  ['mothership', 'Raider coaster', '38 m, rusty, pintle guns', 'M18 19h72l12-4-7 13H22zM24 19V8h18v11M27 8V5h12v3M29 5V1h4v4M62 19V3M62 9l18-5M52 19v-3h16v3'],
+  ['tug', 'Tug', '28 m, high thrust', 'M22 20h24v-9h18v5h8v4l22-3-5 11H27zM48 11V7h12v4M66 16V7h5v9M52 14h8'],
+  ['barge', 'Barge', 'Flat cargo deck', 'M8 17h104l-5 11H13zM20 17v-3h80v3M14 17v-4M106 17v-4'],
+  ['iceberg', 'Iceberg', 'Mostly under water', 'M30 17 42 8l8 3 10-8 9 9 9-1 10 6M12 17h96M26 21l6 5 12 1 9 4 14-2 12 1 12-6 6-3'],
+];

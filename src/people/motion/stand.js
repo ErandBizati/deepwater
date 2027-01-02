@@ -1,0 +1,26 @@
+// How a person stands: upright, near-straight knees, weight even or on one leg, arms hanging, sometimes hands held in front or behind the back. Every figure has its own feet, posture and rhythm. No three import.
+import { NB, INDEX as I, REST_LQ, REST_P, LENGTH } from './rig.js'; import * as K from './quat.js'; import { pose } from './clip.js';
+const LEG = LENGTH[I.thighL] + LENGTH[I.shinL], SOLE = .078, a4 = new Float64Array(4), h4 = new Float64Array(4), t3 = [0, 0, 0], { smooth, clamp } = K, HOLD = ['hang', 'front', 'behind']; let count = 0;
+/** Palm in (-1 left, 1 right), turned back by `turn`; fingers down and `fwd` forward. */
+function hang(s, turn, fwd, o) { const c = Math.cos(fwd), y0 = Math.sin(fwd), y1 = -c; let z0 = -Math.sin(turn), z1 = 0, z2 = -s * Math.cos(turn); const d = z0 * y0; z0 -= d * y0; z1 -= d * y1; const l = Math.hypot(z0, z1, z2); z0 /= l; z1 /= l; z2 /= l; K.matQ(y1 * z2, -y0 * z2, y0 * z1 - y1 * z0, y0, y1, 0, z0, z1, z2, o); }
+export class Stand {
+  constructor(A, seed = ++count) { let h = (seed * 0x9e3779b1) >>> 0; this.r = () => { h = (h + 0x6d2b79f5) >>> 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; const r = this.r; for (let i = 0; i < 4; i++) r();
+    this.A = A; this.wide = .088 + .045 * r(); this.lead = (r() - .5) * .11; this.out = [.10 + .16 * r(), .10 + .16 * r()]; this.stoop = -.02 + .10 * r() * r(); this.arms = [r(), r()]; this.likes = r() < .5 ? 1 : 2; this.pose = pose(); this.tmp = pose();
+    this.w = this.from = this.to = r() < .35 ? 0 : r() < .5 ? -1 : 1; this.u = 1; this.wait = 2 + 9 * r(); this.hold = 0; this.want = 0; this.rest = 6 + 20 * r(); this.set = [this.make(0, 0), this.make(-1, 0), this.make(1, 0)]; this.held = null; this.blend(); }
+  /** w: weight on the left (-1), both (0) or right leg (1). */
+  make(w, hold) {
+    const A = this.A, o = pose(), keep = A.cur; A.cur = o; o.q.set(REST_LQ); o.contact = 15; o.p[0] = -.012; o.p[1] = REST_P[1]; o.p[2] = w * .062; const roll = -w * .09;
+    A.bend(I.hips, 0, 0, roll); A.bend(I.hips, 0, w * .05, 0); A.bend(I.spine1, .02 + this.stoop, 0, -roll * .55); A.bend(I.spine2, this.stoop * .8, 0, -roll * .55); A.bend(I.spine3, -.02 + this.stoop * .4, -w * .04, -roll * .4); A.bend(I.neck, -this.stoop * .8, 0, roll * .3); A.bend(I.head, -this.stoop * .9, 0, roll * .2);
+    K.fk(o.q, o.p, A.gq, A.gp); let lift = 1e9; for (const [k, f] of A.feet.entries()) { const s = k ? 1 : -1, ps = -s * this.out[k]; f.t[0] = -.045 + s * this.lead * .5; f.t[1] = SOLE; f.t[2] = s * this.wide; A.bend(f.thigh, 0, -ps, 0); const x = A.gp[f.thigh * 3] - f.t[0], z = A.gp[f.thigh * 3 + 2] - f.t[2], R = LEG * .9962; lift = Math.min(lift, SOLE + Math.sqrt(R * R - x * x - z * z) - A.gp[f.thigh * 3 + 1]); }
+    o.p[1] += lift; K.fk(o.q, o.p, A.gq, A.gp); const R = this.R0 ||= (() => { const q = new Float64Array(NB * 4), p = new Float64Array(NB * 3); K.fk(REST_LQ, REST_P, q, p); return q; })(); for (const [k, f] of A.feet.entries()) { K.axis(0, 1, 0, (k ? -1 : 1) * this.out[k], a4); K.mul(a4, 0, R, f.foot * 4, A.gq, f.foot * 4); A.leg(f); }
+    for (const k of [0, 1]) { const s = k ? 1 : -1, U = I[k ? 'upperarmR' : 'upperarmL'], H = I[k ? 'handR' : 'handL'], L = LENGTH[U] + LENGTH[I[k ? 'forearmR' : 'forearmL']], a = this.arms[k]; K.fk(o.q, o.p, A.gq, A.gp); const x = A.gp[U * 3], y = A.gp[U * 3 + 1], z = A.gp[U * 3 + 2];
+      if (hold === 1) { t3[0] = .20 + .03 * k; t3[1] = o.p[1] + .02 - .03 * k; t3[2] = s * .045; hang(s, 1.0, .35, h4); } else if (hold === 2) { t3[0] = -.17 - .03 * k; t3[1] = o.p[1] + .03; t3[2] = s * .05; hang(s, 1.2, -.1, h4); }
+      else { const d = L * (.965 + .02 * a), out = .055 + .045 * a, f = .015 + .06 * (1 - a); t3[0] = x + f; t3[2] = z + s * out; t3[1] = y - Math.sqrt(d * d - f * f - out * out); hang(s, .35 + .3 * a, .12, h4); } A.arm(k, t3, h4, 1); }
+    A.cur = keep; return o; }
+  mix(a, b, u, o) { for (let i = 0; i < NB; i++) K.nlerp(a.q, i * 4, b.q, i * 4, u, o.q, i * 4); for (let i = 0; i < 3; i++) o.p[i] = a.p[i] + (b.p[i] - a.p[i]) * u; o.contact = 15; return o; }
+  blend() { const w = this.w, S = this.set, o = this.mix(S[0], S[w < 0 ? 1 : 2], Math.abs(w), this.pose); if (this.hold > .001 && this.held) { const k = smooth(this.hold), h = this.held; for (const s of ['L', 'R']) for (const b of ['clavicle', 'upperarm', 'forearm', 'hand']) { const j = I[b + s] * 4; K.nlerp(o.q, j, h.q, j, k, o.q, j); } } return o; }
+  /** calm: both hands are free, so they may be held together now and then. */
+  update(dt, calm) {
+    if (this.u < 1) { this.u = Math.min(1, this.u + dt / 1.25); this.w = this.from + (this.to - this.from) * smooth(this.u); } else if ((this.wait -= dt) <= 0) { const r = this.r(); this.from = this.w; this.to = this.w === 0 ? (r < .5 ? -1 : 1) : r < .45 ? 0 : -this.w; this.u = 0; this.wait = 5 + 11 * this.r(); }
+    if ((this.rest -= dt) <= 0) { this.want = this.want ? 0 : 1; this.rest = this.want ? 6 + 10 * this.r() : 10 + 25 * this.r(); } const on = calm && this.want; if (on && !this.held) this.held = this.make(0, this.likes); this.hold = clamp(this.hold + (on ? dt : calm ? -dt : -4 * dt) / .9, 0, 1); return this.blend(); }
+}

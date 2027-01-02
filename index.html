@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Deepwater</title><meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23075985'/><path d='M5 17h22l-4 7H9zM12 9h3v7h-3zM17 9h3v7h-3z' fill='white'/></svg>">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#04121b;color:#f3f8fa;font-family:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#dw-boot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 9vh 7vw;background:linear-gradient(180deg,#0b2430 0%,#0f4450 52%,#0a2b36 52.2%,#04141b 100%);transition:opacity .45s ease}
+#dw-boot.out{opacity:0;pointer-events:none}
+#dw-boot h1{margin:0 0 22px;font-size:64px;line-height:1;font-weight:600;letter-spacing:-.035em}
+#dw-boot .t{width:min(440px,70vw);height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#dw-boot .t i{display:block;height:100%;width:100%;background:#eaf5f8;transform-origin:0 0;transform:scaleX(.04);transition:transform .25s ease}
+#dw-boot p{margin:12px 0 0;color:rgba(232,242,246,.8);font-size:14px;min-height:18px}
+#dw-boot p.err{color:#ff9c91;max-width:720px;white-space:pre-wrap}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head><body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="dw-boot" role="status" aria-live="polite"><h1>Deepwater</h1><div class="t"><i id="dw-boot-bar"></i></div><p id="dw-boot-msg">Loading Deepwater…</p></div>
+<script>
+(function(){
+  var box=document.getElementById('dw-boot'), bar=document.getElementById('dw-boot-bar'), msg=document.getElementById('dw-boot-msg'), done=false, t0=Date.now(), label='Loading Deepwater…', failed=false;
+  var timer=setInterval(function(){ if(done||failed||!msg)return; var s=Math.floor((Date.now()-t0)/1000); if(s>=2) msg.textContent=label+' ('+s+'s)'; },1000);
+  var obs=null;
+  window.__dwBoot={
+    set:function(p,t){ if(done||failed||!box)return; if(bar&&p>=0)bar.style.transform='scaleX('+Math.min(1,Math.max(0.04,p))+')'; if(t){ label=t; if(msg)msg.textContent=t; } },
+    done:function(){ if(done||!box)return; done=true; clearInterval(timer); if(obs)obs.disconnect(); box.classList.add('out'); setTimeout(function(){ if(box&&box.parentNode)box.parentNode.removeChild(box); },500); },
+    fail:function(t){ failed=true; clearInterval(timer); if(!msg)return; msg.className='err'; msg.textContent='Could not start Deepwater: '+t; if(bar)bar.style.background='#ff7a6b'; }
+  };
+  // Safety: never cover the real loader or Main Menu even if a browser caches an older main.js
+  if(window.MutationObserver){
+    obs=new MutationObserver(function(){ if(document.querySelector('.dw-load,.dw-menu-root')) window.__dwBoot.done(); });
+    obs.observe(document.body,{childList:true,subtree:true});
+  }
+  window.addEventListener('error',function(e){ if(!done&&e&&e.message)window.__dwBoot.fail(e.message); });
+  window.addEventListener('unhandledrejection',function(e){ if(!done&&e&&e.reason)window.__dwBoot.fail(e.reason.message||String(e.reason)); });
+})();
+</script>
+<script type="module" src="./src/main.js?v=20270102073259" onerror="window.__dwBoot&&window.__dwBoot.fail('Could not load game scripts (check connection or refresh).')"></script>
+</body></html>

@@ -1,0 +1,25 @@
+// People in a fire: they keep away from the heat, cower, catch fire, run, throw themselves down and roll, or jump into water. Flames sit on the body and leave burns.
+import { INDEX as I } from '../../people/motion/rig.js';
+const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, SPOTS = [['spine2', .17, .75, 0], ['hips', .15, .55, .1], ['upperarmL', .09, .42, .3], ['upperarmR', .09, .42, .6], ['thighL', .10, .40, .8], ['head', .10, .40, .45]], B3 = [0, 0, 0];
+export class People {
+  constructor(F) { this.F = F; this.G = F.G; this.on = []; this.t = 0; this.warnT = 0; }
+  list() { return this.G.people?.persons || []; }
+  /** Sets a person alight. */
+  light(p, k = .5) { if (p._fire || p.swimming || (p.wet || 0) > .5 || p.gone) return false; p._fire = { p, t: 0, k, fuel: 13 + 6 * R(), roll: 0, hurt: 0, mode: 0, brain: p.ctl === 'brain', a: R() * 6.28 }; this.on.push(p._fire); this.G.world?.emit?.('scream', [p.pos[0], p.pos[1] + 1.6, p.pos[2]], .9, { person: p }); return true; }
+  out(f, i) { const p = f.p; this.on.splice(i, 1); p._fire = null; if (f.took && !p.gone && p.ctl === 'script') { p.ctl = 'brain'; p.want.speed = 0; p.brain?.scare?.(p.pos); } this.F.steam(p.pos[0], p.pos[1] + .6, p.pos[2], .5); }
+  step(dt) {
+    const F = this.F, S = F.S; if ((this.t += dt) > .22) { const h = this.t; this.t = 0; if (S.burn.length) for (const p of this.list()) { if (p.gone || p._fire) continue; const f = F.flux(p.pos[0], p.pos[1] + .9, p.pos[2]); if (f < 2) { if (p._hot) p._hot = Math.max(0, p._hot - h * .3); continue; } p._hot = (p._hot || 0) + h * Math.max(0, f - 9) / 26; if (f > 3 && p.ctl === 'brain' && p.alive && R() < h * 2) p.brain?.scare?.([p.pos[0] + (R() - .5), p.pos[1], p.pos[2] + (R() - .5)]); if (f > 12 && p.alive && R() < h * 1.6) p.health?.injure?.({ bone: ['handL', 'forearmR', 'head', 'spine3'][R() * 4 | 0], what: 'burn', energy: Math.min(420, f * 9) }); if (p._hot > 1) { p._hot = 0; this.light(p); } } }
+    if (S.burn.length && (this.warnT -= dt) < 0) { this.warnT = 1.6; for (const c of (F.sources || []).slice(0, 4)) if (c.Q > .4) this.G.people?.scare?.([c.x, c.y, c.z], 5 + 3 * Math.sqrt(c.Q)); }
+    for (let i = this.on.length - 1; i >= 0; i--) { const f = this.on[i], p = f.p; f.t += dt; f.k = Math.min(1, f.k + dt * .22); if (p.gone) { this.on.splice(i, 1); continue; } const sea = this.G.ocean?.heightAt?.(p.pos[0], p.pos[2]) ?? -1e9; if (p.swimming || (p.wet || 0) > .6 || p.pos[1] + .5 < sea || f.t > f.fuel || f.k <= .05) { this.out(f, i); continue; }
+      if ((f.hurt += dt) > .5) { f.hurt = 0; if (p.health) { p.health.injure?.({ bone: SPOTS[R() * SPOTS.length | 0][0], what: 'burn', energy: 90 + 190 * f.k }); p.avatar?.setBody?.({ burn: clamp((p.health.burnt || 0) * 1.1 + f.t / 26, 0, 1) }); p.col[15] = Math.max(p.col[15], clamp(f.t * 20, 0, 230)); p.look && (p._char = 1); } if (p.alive && R() < .16) this.G.world?.emit?.('scream', [p.pos[0], p.pos[1] + 1.5, p.pos[2]], .8, { person: p }); }
+      if (!f.brain || !p.alive || p.state === 'seat') { if (p.isPlayer && (p.want?.crouch || p.state === 'down')) f.k -= dt * .5; continue; }
+      if (p.ctl === 'brain') { p.ctl = 'script'; f.took = true; } if (p.ctl !== 'script') continue; if (f.next === undefined || f.t > f.next) { f.next = f.t + .45 + R() * .6; f.a += (R() - .5) * 1.9; const w = this.water(p); if (w !== null) f.a = w; }
+      if (f.mode === 0) { p.want.x = Math.cos(f.a); p.want.z = Math.sin(f.a); p.want.speed = 5.2; p.want.yaw = null; if (p.state === 'stand' && R() < dt * .8) p.act?.('wave', .8); if (f.t > 2.6 + 2 * f.p.phase / 60 && this.water(p) === null) { f.mode = 1; p.want.speed = 0; if (p.state === 'stand') p.fall ? p.fall() : p.act?.('cower', 4); } }
+      else { p.want.speed = 0; f.roll += dt; f.k -= dt * .42; if (p.slot && R() < dt * 5) { const s = Math.sin(f.roll * 3.2) * 16; p.push?.([p.pos[0], p.pos[1] + .3, p.pos[2]], [-Math.sin(f.a) * s, 6, Math.cos(f.a) * s]); } } }
+  }
+  /** Way to water within twenty metres, or null. */
+  water(p) { const T = this.G.terrain, O = this.G.ocean; if (!T?.heightAt || !O) return null; for (let r = 5; r < 22; r += 5) for (let a = 0; a < 8; a++) { const q = a * .785 + r, x = p.pos[0] + Math.cos(q) * r, z = p.pos[2] + Math.sin(q) * r; if (T.heightAt(x, z) < O.heightAt(x, z) - 1) return q; } return null; }
+  flames(fv) { for (const f of this.on) { const p = f.p, b = Math.min(1, f.k * 1.6) * Math.min(1, (f.fuel - f.t) * .6), v = p.vel || [0, 0, 0], lx = clamp(-v[0] * .16, -.9, .9), lz = clamp(-v[2] * .16, -.9, .9); for (const [bone, r, h, s] of SPOTS) { let q = null; try { q = p.boneAt?.(I[bone], B3); } catch { q = null; } const P = q || [p.rpos[0], p.rpos[1] + .9, p.rpos[2]]; fv.add(P[0], P[1] - .10, P[2], r * 1.25, h * (.6 + .7 * f.k), b * .85, (s + p.id * .13) % 1, 0, lx, lz); if (!q) break; } } }
+  update() { for (const f of this.on) if (R() < .06) this.G.effects?._spark?.(f.p.pos[0], f.p.pos[1] + 1, f.p.pos[2], R() - .5, 1 + R() * 2, R() - .5, .9, .012, 25); }
+  clear() { for (const f of this.on) { f.p._fire = null; if (f.took && f.p.ctl === 'script') f.p.ctl = 'brain'; } this.on.length = 0; for (const p of this.list()) p._hot = 0; }
+}

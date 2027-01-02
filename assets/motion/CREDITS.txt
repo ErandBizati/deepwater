@@ -1,0 +1,2 @@
+Recorded human motion: mocap.cs.cmu.edu (Carnegie Mellon University Graphics Lab), created with funding from NSF EIA-0196217.
+BVH conversion: B. Hahne, cgspeed.com. Retargeted, cleaned and cut by tools/motion-import.mjs.

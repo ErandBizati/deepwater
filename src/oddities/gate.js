@@ -1,0 +1,78 @@
+// What one sees of the hoops: a small picture of the other side for each film, taken every few frames and put right for the eye in between, and ships that are cut at the hole while they go through.
+import * as THREE from 'three';
+import { env } from '../core/env.js';
+import { TRIANGLE, makeRT } from '../post/fullscreen.js';
+import { Split } from './split.js';
+const { max, min, abs, hypot, cos, sin, PI } = Math, SIZE = 720, CUT = 29, V = value => ({ value });
+const depthTex = () => { const t = new THREE.DepthTexture(4, 4, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; return t; };
+const _p = new THREE.Plane(), _v = new THREE.Vector4(), _q = new THREE.Vector4(), _i = new THREE.Matrix4(), _n = new THREE.Matrix3(), _w = new THREE.Vector3();
+/** Turns the depth row of a projection so that nothing behind the plane is drawn. n, at: the side that stays, in the world. The eye may stand on either side. nearest, reach: how near what is drawn comes, how far it stretches. */
+function cutAt(cam, n, at, nearest, reach) {
+  const P = cam.projectionMatrix, e = P.elements; _p.setFromNormalAndCoplanarPoint(_w.set(n[0], n[1], n[2]), new THREE.Vector3(at[0], at[1], at[2])).applyMatrix4(cam.matrixWorldInverse, _n.getNormalMatrix(cam.matrixWorldInverse)); _v.set(_p.normal.x, _p.normal.y, _p.normal.z, _p.constant);
+  if (_v.w < 0) { _v.w = min(_v.w, -.02); _i.copy(P).invert(); _q.set(Math.sign(_v.x) || 1, Math.sign(_v.y) || 1, 1, 1).applyMatrix4(_i); const s = 2 / _v.dot(_q); e[2] = _v.x * s; e[6] = _v.y * s; e[10] = _v.z * s + 1; e[14] = _v.w * s; }
+  else { const s = 1.8 * nearest / max(1, reach); e[2] = -_v.x * s; e[6] = -_v.y * s; e[10] = -1 - _v.z * s; e[14] = -_v.w * s; }
+  return cam;
+}
+/** From the depth such a picture holds back to the distance along the view. */
+const BACK = `float back(float d,vec4 z,vec3 r){ return z.w/(d*2.-1.-dot(z.xyz,r)); }`;
+const row = (P, o) => { const e = P.elements; return o.set(e[2], e[6], e[10], e[14]); };
+export class Gate {
+  constructor(G) {
+    this.G = G; this.win = []; this.hidden = []; this.jobs = []; this.turn = 0; this.cost = 0; this.shots = 0; this.cams = [0, 1, 2, 3].map(() => { const c = new THREE.PerspectiveCamera(); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; return c; }); this.group = new THREE.Group(); this.group.name = 'gate';
+    this.rt = null; const u = this.u = { uC: V(null), uD: V(null), uZ: V(new THREE.Vector4()), uP: V(new THREE.Vector4()), uM: V(new THREE.Vector2()) };
+    this.paste = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(TRIANGLE, this.mat ||= new THREE.RawShaderMaterial({ name: 'dw-odd-cut', glslVersion: THREE.GLSL3, uniforms: u, vertexShader: 'in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp float; precision highp sampler2D; uniform sampler2D uC,uD; uniform vec4 uZ,uP; uniform vec2 uM; out vec4 o; ${BACK}
+void main(){ ivec2 q=ivec2(gl_FragCoord.xy); float d=texelFetch(uD,q,0).r; if(d>=1.) discard; vec2 n=gl_FragCoord.xy/vec2(textureSize(uD,0))*2.-1.; vec3 r=vec3((n+uP.zw)/uP.xy,-1.); float t=back(d,uZ,r); if(!(t>0.)) discard; gl_FragDepth=clamp((-uM.x+uM.y/t)*.5+.5,0.,1.); o=texelFetch(uC,q,0); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = -50 + i; m.onBeforeRender = (r, s, cam) => this._cut(r, s, cam, i); this.group.add(m); return m; });
+    // the shadow of a ship that is cut still falls: she is put back between the moment the list is made and the moment the shadows are drawn
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9).fill(.577), 3)); const s = this.bell = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.castShadow = true; s.frustumCulled = false; s.visible = false; s.onBeforeShadow = () => this._show(); this.split = new Split(this); this.drawing = -1; this.cutting = false; this.moved = [];
+    const w = this.pane = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: true })); w.frustumCulled = false; w.visible = false; w.renderOrder = .5; w.onBeforeRender = (r, s, cam) => this._glass(r, s, cam); /* belongs into the second scene, see look.js */ this.group.add(s); // this group is in the scene before every ship, so the bell rings first
+  }
+  /** Place and turn of the way from A to B. */
+  way(A, B, o) { const d = B.yaw - A.yaw - PI, c = cos(d), s = sin(d), a = A.pos, b = B.pos; return o.set(c, 0, -s, b[0] - c * a[0] + s * a[2], 0, 1, 0, b[1] - a[1], s, 0, c, b[2] - s * a[0] - c * a[2], 0, 0, 0, 1); }
+  /** Hulls that stand in the hole just now: [entry, hoop on whose side her middle is, side]. */
+  crossing(H) {
+    const out = []; if (H.list.length < 2 || H.list.some(h => h.age < 1.2)) return out;
+    for (const e of this.G.vessels) { if (!e.view?.group) continue; const b = e.vessel.bodies.find(x => x.alive); if (!b || e.vessel.bodies.some(x => x !== b && x.alive && x.radius > e.len * .12)) continue; /* broken in two: each part is whole on its own side of the hole, and one picture of all of them would lose the others */ const q = b.rquat || b.quat, p = b.rpos || b.pos, f = [1 - 2 * (q[1] * q[1] + q[2] * q[2]), 2 * (q[0] * q[1] + q[3] * q[2]), 2 * (q[0] * q[2] - q[3] * q[1])], half = (e.vessel.hull?.beam || e.beam || b.radius) / 2, L = (e.len || b.radius * 2) * .5;
+      for (const h of H.list) { if (half > h.r * .97) continue; const a = h.loc(p), k = f[0] * h.C + f[2] * h.Z, w = f[2] * h.C - f[0] * h.Z; if (abs(a[0]) > L * abs(k) + half * abs(w) + 1 || abs(k) < .2) continue; if (hypot(a[2] - w * a[0] / k, a[1]) > h.r) continue; out.push([e, h, a[0] >= 0 ? 1 : -1]); break; } }
+    return out.slice(0, 2);
+  }
+  /** Called every frame before the picture: decides what is cut, takes a picture of the other side now and then. */
+  before(H, camera, films) {
+    this._show(); this.jobs.length = 0; for (const m of this.paste) m.visible = false; const P = this.G.pipeline, L = this.crossing(H), S = P.scene; this.split.begin(H, L); this.pane.visible = L.length > 0;
+    this.bell.visible = L.length > 0; if (L.length) S.traverse(o => { if (o.isLight) o.layers.enable(CUT); });
+    const mine = []; L.forEach(([e, h, side], ship) => { const n = h.n.map(x => x * side), B = h.other, m = B.n.map(x => x * side); const own = [e.view.group, ...this.split.cloth(e)], G = [...own, this.split.sets[ship]]; mine.push(...own); this.jobs.push({ e, G, ship, n, at: h.pos, T: null, to: h, side }, { e, G, ship, n: m, at: B.pos, T: this.way(h, B, new THREE.Matrix4()), to: B, side }); });
+    if (H.list.length === 2) this._window(H, camera, films); for (let i = 0; i < this.jobs.length; i++) this.paste[i].visible = true; for (const g of mine) if (g.visible) { g.visible = false; g.walkHidden = true; /* its matrices are still wanted: core/graph.js */ this.hidden.push(g); }
+  }
+  _show() { for (const g of this.hidden) g.visible = true; this.hidden.length = 0; }
+  _move(G, T) { if (T) for (const g of G) { this.moved.push([g, g.matrix.clone()]); g.matrixAutoUpdate = false; g.matrix.premultiply(T); g.updateMatrixWorld(true); } else { for (const [g, m] of this.moved) { g.matrix.copy(m); g.updateMatrixWorld(true); } this.moved.length = 0; } }
+  _draw(r, scene, cam, rt) { const P = r.getRenderTarget(), ac = r.autoClear, mw = scene.matrixWorldAutoUpdate, ov = scene.background; r.autoClear = false; scene.matrixWorldAutoUpdate = false; try { r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(true, true, false); r.render(scene, cam); } finally { r.setRenderTarget(P); r.autoClear = ac; scene.matrixWorldAutoUpdate = mw; scene.background = ov; } }
+  _cut(r, scene, camera, i) {
+    if (camera.isShadowCamera || camera === this.cams[i] || this.busy) return; const j = this.jobs[i], P = this.G.pipeline; if (!j) return; this._show(); this.busy = true; if (!this.rt) this.rt = makeRT(P.width, P.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.FloatType, depthBuffer: true, depthTexture: depthTex() }); if (this.rt.width !== P.width || this.rt.height !== P.height) this.rt.setSize(P.width, P.height);
+    const c = this.cams[i], b = j.e.vessel.bodies.find(x => x.alive), at = b ? _w.fromArray(b.rpos || b.pos) : _w.set(0, 0, 0); if (j.T) at.applyMatrix4(j.T); const R = (b?.radius || 50) * 1.2, x = at.x, y = at.y, z = at.z, eye = camera.position, D = hypot(eye.x - x, eye.y - y, eye.z - z), far = hypot(x - j.at[0], y - j.at[1], z - j.at[2]) + R;
+    c.matrixWorld.copy(camera.matrixWorld); c.matrixWorldInverse.copy(camera.matrixWorldInverse); c.position.copy(camera.position); c.projectionMatrix.copy(camera.projectionMatrix); c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; cutAt(c, j.n, j.at, max(camera.near, D - R), far); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.layers.set(CUT);
+    const vis = []; for (const g of j.G) g.traverse(o => { if (!o.layers.isEnabled(CUT)) { o.layers.enable(CUT); vis.push(o); } }); this.drawing = j.ship; this.cutting = true; try { if (j.T) this._move(j.G, j.T); this._draw(r, scene, c, this.rt); } finally { if (j.T) this._move(null); for (const o of vis) o.layers.disable(CUT); this.busy = this.cutting = false; this.drawing = -1; }
+    const e = camera.projectionMatrix.elements, u = this.u; u.uC.value = this.rt.texture; u.uD.value = this.rt.depthTexture; row(c.projectionMatrix, u.uZ.value); u.uP.value.set(e[0], e[5], e[8], e[9]); u.uM.value.set(e[10], e[14]); this.mat.uniformsNeedUpdate = true;
+  }
+  /** The panes of the far part of each ship, drawn at the other hoop after the sea. The near part is drawn with everything else; the plane in the glass itself does the cutting. */
+  _glass(r, scene, camera) {
+    if (this.busy || !this.jobs.length || camera.isShadowCamera) return; this.busy = this.cutting = true; const c = this.eye ||= (() => { const k = new THREE.PerspectiveCamera(); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false; return k; })(), ac = r.autoClear, mw = scene.matrixWorldAutoUpdate; for (const k of ['matrixWorld', 'matrixWorldInverse', 'projectionMatrix', 'projectionMatrixInverse', 'position']) c[k].copy(camera[k]); c.near = camera.near; c.far = camera.far; c.layers.set(CUT); r.autoClear = false; scene.matrixWorldAutoUpdate = false;
+    try { for (const j of this.jobs) { if (!j.T) continue; const v = j.e.view, u = v.u?.uCut?.value, L = v.fxGroup.children.filter(o => o.visible && (o === v.glass || o.name === 'deck-canopies')); if (!u || !L.length || !v.fxGroup.visible) continue; for (const o of L) o.layers.enable(CUT); u.fromArray(v.cutBy.over); this._move([v.fxGroup], j.T); try { r.render(scene, c); } finally { this._move(null); u.fromArray(v.cutBy.plane); for (const o of L) o.layers.disable(CUT); } } } finally { r.autoClear = ac; scene.matrixWorldAutoUpdate = mw; this.busy = this.cutting = false; }
+  }
+  /** One small picture of the other side: the eye goes through the hole with everything else, and what lies between it and the hole is left out. */
+  _window(H, camera, films) {
+    this.turn++; const G = this.G, r = G.renderer, due = []; for (const h of H.list) { const w = this.win[h.i] ||= { i: h.i, rt: null, cam: this.cams[2 + h.i], at: -99, key: null, vp: new THREE.Matrix4(), inv: new THREE.Matrix4(), z: new THREE.Vector4(), p: new THREE.Vector4(), eye: new THREE.Vector3(), bx: new THREE.Vector4(), ok: false }; const d = hypot(camera.position.x - h.pos[0], camera.position.y - h.pos[1], camera.position.z - h.pos[2]), box = this._box(h, camera); w.box = box; if (w.key !== h || w.to !== h.other) { w.key = h; w.to = h.other; w.ok = false; } if (box && h.r / d > .012 && h.age > .3) due.push([(this.turn - w.at) * (w.ok ? min(1, .25 + h.r / d) : 1e3), w, h]); }
+    if (!due.length || !(G.frames > 3)) return; due.sort((a, b) => b[0] - a[0]); const [, w, h] = due[0], gap = min(20, max(5, Math.ceil(this.cost / .5))); if (w.ok && this.turn - (this.last || 0) < gap) return; const t0 = performance.now(); this.last = w.at = this.turn; this.shots++;
+    if (!w.rt) w.rt = makeRT(SIZE, SIZE, { depthBuffer: true, depthTexture: depthTex() }); const B = h.other, T = this.way(h, B, new THREE.Matrix4()), c = w.cam, [x0, x1, y0, y1] = w.box; c.matrixWorld.multiplyMatrices(T, camera.matrixWorld); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.position.setFromMatrixPosition(c.matrixWorld); c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; c.projectionMatrix.copy(camera.projectionMatrix); const e = c.projectionMatrix.elements, sx = 2 / (x1 - x0), sy = 2 / (y1 - y0); e[0] *= sx; e[8] = (e[8] + (x0 + x1) / 2) * sx; e[5] *= sy; e[9] = (e[9] + (y0 + y1) / 2) * sy;
+    const side = h.loc([camera.position.x, camera.position.y, camera.position.z])[0] >= 0 ? 1 : -1; cutAt(c, B.n.map(x => x * side), B.pos, c.near, 1); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.layers.set(0);
+    const u = env.u.uCamPos.value, keep = _w.copy(u).clone(), off = []; for (const o of [G.oddities?.group]) if (o?.visible) { o.visible = false; off.push(o); } u.copy(c.position); this.busy = true; const sm = r.shadowMap, sn = sm.needsUpdate, sa = sm.autoUpdate; sm.needsUpdate = sm.autoUpdate = false; this.drawing = -1;
+    const tm = G.pipeline.timer; try { /* a ship in the hole shows only that half of her that is really on the side one looks at */ for (const j of this.jobs) if (j.to === B) { if (j.side !== side) { if (!j.T) for (const g of j.G) if (g.visible) { g.visible = false; off.push(g); } } else { this.drawing = j.ship; if (j.T) this._move(j.G, j.T); } } tm?.begin?.('hoops.window'); this._draw(r, G.pipeline.scene, c, w.rt); tm?.end?.(); } finally { this._move(null); this.drawing = -1; sm.needsUpdate = sn; sm.autoUpdate = sa; this.busy = false; for (const o of off) o.visible = true; u.copy(keep); }
+    w.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); w.rot = null; w.world = (w.world || new THREE.Matrix4()).copy(c.matrixWorld); w.eye.copy(c.position); row(c.projectionMatrix, w.z); const q = c.projectionMatrix.elements; w.p.set(q[0], q[5], q[8], q[9]); w.ok = true; this.cost += (performance.now() - t0 - this.cost) * .15;
+  }
+  /** What part of the screen the hole covers, -1..1, or null. */
+  _box(h, cam) {
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const m = _i.multiplyMatrices(cam.projectionMatrix, _i.copy(cam.matrixWorld).invert()), e = m.elements; for (let i = 0; i < 20; i++) { const a = i * .314159, y = cos(a) * h.r * 1.04, s = sin(a) * h.r * 1.04, X = h.pos[0] - h.Z * s, Y = h.pos[1] + y, Z = h.pos[2] + h.C * s, w = e[3] * X + e[7] * Y + e[11] * Z + e[15]; if (w < cam.near) { const f = hypot(cam.position.x - h.pos[0], cam.position.y - h.pos[1], cam.position.z - h.pos[2]); if (f < h.r * 1.5) return [-1, 1, -1, 1]; continue; } const u = (e[0] * X + e[4] * Y + e[8] * Z + e[12]) / w, v = (e[1] * X + e[5] * Y + e[9] * Z + e[13]) / w; x0 = min(x0, u); x1 = max(x1, u); y0 = min(y0, v); y1 = max(y1, v); }
+    const k = .06; x0 = max(-1, x0 - k); x1 = min(1, x1 + k); y0 = max(-1, y0 - k); y1 = min(1, y1 + k); return x1 - x0 > .02 && y1 - y0 > .02 ? [x0, x1, y0, y1] : null;
+  }
+  clear() { this._show(); this.split.end(); this.pane.visible = false; this.jobs.length = 0; for (const m of this.paste) m.visible = false; this.bell.visible = false; for (const w of this.win) if (w) { w.ok = false; w.key = null; } }
+  idle() { if (this.hidden.length || this.bell.visible || this.jobs.length) this.clear(); }
+}
+export { BACK };

@@ -1,0 +1,18 @@
+// Tight outlines for sprite sheets: how far the visible part of every tile reaches in 8 directions, for several strengths of erosion.
+// The vertex shaders use it to draw only the part of a sprite that can show anything. Nothing visible is ever cut: blocks of texels, not samples.
+import * as THREE from 'three';
+/** channel 'a': visible while alpha > level. 'rg': there where red > 0, visible while green > level - .1. Returns { tex, levels }: texel (tile * 2 + half, level) = 4 distances, directions 0..3 | 4..7 times 45 degrees; -9 = nothing left. */
+export function tileHulls(renderer, texture, grid, levels, channel, unit, margin) {
+  const N = 512, saved = renderer.getRenderTarget(), rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false }), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { uT: { value: texture } }, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp float; uniform sampler2D uT; layout(location=0) out vec4 o; void main(){ int k=textureSize(uT,0).x/${N}; ivec2 p=ivec2(gl_FragCoord.xy)*k; vec4 m=vec4(0.); for(int y=0;y<k;y++)for(int x=0;x<k;x++) m=max(m,texelFetch(uT,p+ivec2(x,y),0)); o=m; }` });
+  const mesh = new THREE.Mesh(geo, mat), sc = new THREE.Scene(), px = new Uint8Array(N * N * 4); mesh.frustumCulled = false; sc.add(mesh); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(saved); rt.dispose(); geo.dispose(); mat.dispose();
+  const n = N / grid, nL = levels.length, H = new Float32Array(grid * grid * nL * 8).fill(-9), c = [], s = []; for (let d = 0; d < 8; d++) { c.push(Math.cos(d * Math.PI / 4)); s.push(Math.sin(d * Math.PI / 4)); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = (y * N + x) * 4, tx = x / n | 0, ty = y / n | 0; let v; if (channel === 'a') v = px[o + 3] / 255; else { if (!px[o]) continue; v = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const X = x + i, Y = y + j; if (X < tx * n || Y < ty * n || X >= tx * n + n || Y >= ty * n + n) continue; v = Math.max(v, px[(Y * N + X) * 4 + 1] / 255); } v += .1; }
+    let l = -1; while (l + 1 < nL && v > levels[l + 1]) l++; if (l < 0) continue;
+    const a = ((x - tx * n + .5) / n * 2 - 1) * unit, b = ((y - ty * n + .5) / n * 2 - 1) * unit, h = unit / n, q = ((ty * grid + tx) * nL + l) * 8; for (let d = 0; d < 8; d++) { const e = a * c[d] + b * s[d] + h * (Math.abs(c[d]) + Math.abs(s[d])); if (e > H[q + d]) H[q + d] = e; } }
+  const T = grid * grid, D = new Float32Array(T * 2 * nL * 4), lim = channel === 'a' ? .98 : 1; for (let t = 0; t < T; t++) for (let l = nL - 1; l >= 0; l--) { const q = (t * nL + l) * 8; if (l < nL - 1) for (let d = 0; d < 8; d++) H[q + d] = Math.max(H[q + d], H[q + 8 + d]); // whatever survives stronger erosion is there before it too
+    const h = Array.from(H.subarray(q, q + 8), v => v < -8 ? -9 : Math.min(v + margin, lim)); if (h[0] > -8) for (let i = 0; i < 6; i++) for (let d = 0; d < 8; d++) h[d] = Math.min(h[d], (h[(d + 7) & 7] + h[(d + 1) & 7]) * Math.SQRT1_2); // every side touches the outline: the corners stay in order
+    for (let d = 0; d < 8; d++) D[(l * T * 2 + t * 2 + (d >> 2)) * 4 + (d & 3)] = h[d]; }
+  const tex = new THREE.DataTexture(D, T * 2, nL, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true; return { tex, levels };
+}

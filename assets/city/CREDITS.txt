@@ -1,0 +1,7 @@
+surfaces_color.webp, surfaces_nr.webp (six 1024 px layers stacked: plaster, concrete, brick, roof tiles, asphalt, grass;
+the second file holds normal x, normal y and roughness) were made from photo surfaces supplied for this project as CC0:
+  ambientCG.com: PaintedPlaster017, Concrete034, Bricks097, RoofingTiles013A, Grass001
+  polyhaven.com: asphalt_track
+Resized and repacked. Buildings, layout, shop names and signs are original to Deepwater.
+rooms_day.webp, rooms_night.webp, rooms_depth.webp: rooms behind the windows, modelled and rendered for this project in Blender
+(tools/blender/city_rooms_x.py, packed by city_rooms_pack.py). Murals, posters and wall tags are drawn in code (src/city/sheets.js).
